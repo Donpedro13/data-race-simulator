@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Race Detector Simulator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Data Race Detector Simulator</h1>
+    <p>Build a trace of threads accessing the memory locations <code>x</code> and <code>y</code>, then step through how Eraser, DJIT+ and FastTrack analyse it.</p>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="trace-heading">
+      <h2 id="trace-heading">1. Trace</h2>
+
+      <div class="toolbar">
+        <label>Example
+          <select id="preset">
+            <option value="" disabled>Custom trace</option>
+          </select>
+        </label>
+        <p id="preset-description" class="muted"></p>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" id="add-thread">+ Thread</button>
+        <span class="separator"></span>
+        <span>Mutexes:</span>
+        <span id="mutex-list"></span>
+        <input id="mutex-name" type="text" size="6" placeholder="name" aria-label="New mutex name">
+        <button type="button" id="add-mutex">+ Mutex</button>
+        <span id="mutex-message" class="message" role="status"></span>
+      </div>
+
+      <div class="editor-columns">
+        <div>
+          <h3>Grid</h3>
+          <p class="muted">Each row is one step, in global order. To move a step to another thread, choose an operation in that thread's column.</p>
+          <div class="scroll">
+            <table id="grid" class="grid"></table>
+          </div>
+          <button type="button" id="add-step">+ Step</button>
+        </div>
+        <div>
+          <h3>Text</h3>
+          <p class="muted">One step per line: <code>T1: read x1</code>, <code>T1: write y</code>, <code>T1: lock m</code>, <code>T1: unlock m</code>, <code>T1: fork T2</code>, <code>T1: join T2</code>. Locations: <code>x1</code> and <code>x2</code> share one 8-byte shadow granule, <code>y</code> has its own. Atomics: <code>T1: load x1 acquire</code>, <code>T1: store x1 release</code>, <code>T1: rmw x1 acq_rel</code>, <code>T1: fence seq_cst</code>; the memory order (<code>relaxed</code>, <code>acquire</code>, <code>release</code>, <code>acq_rel</code>, <code>seq_cst</code>) defaults to <code>seq_cst</code>. <code>tsan: slots=2 epoch_bits=3</code> shrinks TSan's limits. <code>#</code> starts a comment.</p>
+          <textarea id="text" spellcheck="false" aria-label="Trace as text"></textarea>
+        </div>
+      </div>
+
+      <ul id="errors" class="errors" aria-live="polite"></ul>
+
+      <details id="share">
+        <summary>Share via URL</summary>
+        <form id="share-form">
+          <div class="toolbar">
+            <label>Name (optional) <input type="text" id="share-name"></label>
+            <label class="share-description">Description (optional)
+              <textarea id="share-description" rows="2"></textarea>
+            </label>
+            <button type="submit">Copy share link</button>
+          </div>
+          <label id="share-result" hidden>Share URL <input type="text" id="share-url" readonly></label>
+          <p id="share-status" class="muted" role="status"></p>
+        </form>
+      </details>
+    </section>
+
+    <section class="card" aria-labelledby="sim-heading">
+      <h2 id="sim-heading">2. Simulation</h2>
+
+      <div id="tabs" class="tabs" role="tablist"></div>
+      <p id="algo-description" class="muted"></p>
+
+      <div class="controls">
+        <button type="button" id="first">« First</button>
+        <button type="button" id="back">‹ Back</button>
+        <button type="button" id="play">Play</button>
+        <button type="button" id="next">Next ›</button>
+        <button type="button" id="last">Last »</button>
+        <input id="slider" type="range" min="0" value="0" aria-label="Step">
+        <span id="position"></span>
+        <label>Speed
+          <select id="speed">
+            <option value="1500">slow</option>
+            <option value="800" selected>normal</option>
+            <option value="300">fast</option>
+          </select>
+        </label>
+      </div>
+
+      <p id="sim-message" class="message"></p>
+
+      <div id="sim-body">
+        <div class="sim-columns">
+          <div>
+            <h3>Timeline</h3>
+            <div class="scroll">
+              <table id="timeline" class="grid timeline"></table>
+            </div>
+            <div class="code-header">
+              <h3>C code</h3>
+              <button type="button" id="copy-code">Copy</button>
+            </div>
+            <pre id="code" class="code" aria-label="Generated C code"></pre>
+          </div>
+          <div>
+            <div id="explanation" class="explanation"></div>
+            <div id="state" class="state-panel"></div>
+          </div>
+        </div>
+        <h3>Reported races</h3>
+        <ul id="race-log" class="race-log"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/trace.js"></script>
+  <script src="js/detectors.js"></script>
+  <script src="js/tsan.js"></script>
+  <script src="js/codegen.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
